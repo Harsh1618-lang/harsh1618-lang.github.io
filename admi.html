@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Harsh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F172A;
+    --panel:#161F35;
+    --panel-border:#2A3348;
+    --text:#E9EBF0;
+    --text-dim:#94A0B8;
+    --accent:#5EEAD4;
+    --accent-dim:#5EEAD422;
+    --radius:10px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:'Inter', sans-serif; line-height:1.6;
+    min-height:100vh;
+  }
+  h1,h2{font-family:'Space Grotesk', sans-serif; font-weight:600;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+  a{color:var(--accent);}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:3px;}
+
+  .wrap{max-width:900px; margin:0 auto; padding:60px 24px;}
+
+  /* LOGIN SCREEN */
+  #loginScreen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .login-card{
+    background:var(--panel); border:1px solid var(--panel-border);
+    border-radius:var(--radius); padding:36px; width:100%; max-width:360px;
+  }
+  .login-card h1{font-size:1.4rem; margin-bottom:8px;}
+  .login-card p{color:var(--text-dim); font-size:0.9rem; margin-bottom:24px;}
+  .login-card input{
+    width:100%; background:var(--bg); border:1px solid var(--panel-border);
+    color:var(--text); padding:12px 14px; border-radius:8px; font-size:0.95rem;
+    margin-bottom:14px;
+  }
+  .login-card input:focus{outline:none; border-color:var(--accent);}
+  .login-card button{
+    width:100%; background:var(--accent); color:#08221D; border:none;
+    padding:12px; border-radius:8px; font-weight:600; font-size:0.95rem;
+    cursor:pointer; font-family:inherit;
+  }
+  .login-error{color:#F87171; font-size:0.85rem; margin-top:10px; min-height:1.2em;}
+
+  /* DASHBOARD */
+  #dashboard{display:none;}
+  .dash-header{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:36px; flex-wrap:wrap; gap:16px;
+  }
+  .dash-header h1{font-size:1.8rem;}
+  .dash-header .sub{color:var(--text-dim); font-size:0.9rem; margin-top:4px;}
+  .btn{
+    background:none; border:1px solid var(--panel-border); color:var(--text);
+    padding:9px 16px; border-radius:8px; cursor:pointer; font-family:inherit;
+    font-size:0.88rem; transition:border-color 0.2s, color 0.2s;
+  }
+  .btn:hover{border-color:var(--accent); color:var(--accent);}
+
+  .msg-count{
+    display:inline-block; background:var(--accent-dim); color:var(--accent);
+    padding:3px 10px; border-radius:6px; font-size:0.8rem; font-family:'JetBrains Mono';
+    margin-left:10px;
+  }
+
+  .message-card{
+    background:var(--panel); border:1px solid var(--panel-border);
+    border-radius:var(--radius); padding:22px; margin-bottom:14px;
+  }
+  .msg-top{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    margin-bottom:10px; flex-wrap:wrap; gap:8px;
+  }
+  .msg-name{font-weight:600; font-size:1.05rem;}
+  .msg-email{color:var(--accent); font-size:0.88rem;}
+  .msg-date{color:var(--text-dim); font-size:0.8rem; font-family:'JetBrains Mono';}
+  .msg-body{color:var(--text-dim); font-size:0.95rem; white-space:pre-wrap;}
+
+  .empty-state, .loading-state{
+    text-align:center; padding:60px 20px; color:var(--text-dim);
+  }
+
+  @media (max-width:600px){
+    .wrap{padding:36px 16px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <form class="login-card" id="loginForm">
+    <h1>Admin Access</h1>
+    <p>Enter password to view contact messages.</p>
+    <input type="password" id="passwordInput" placeholder="Password" autocomplete="off" required>
+    <button type="submit">Unlock</button>
+    <p class="login-error" id="loginError"></p>
+  </form>
+</div>
+
+<div id="dashboard">
+  <div class="wrap">
+    <div class="dash-header">
+      <div>
+        <h1>Messages<span class="msg-count" id="msgCount">0</span></h1>
+        <div class="sub">Submissions from your portfolio contact form</div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn" id="refreshBtn">Refresh</button>
+        <a href="index.html" class="btn" style="text-decoration:none; display:inline-flex; align-items:center;">← Back to site</a>
+      </div>
+    </div>
+    <div id="messagesContainer">
+      <div class="loading-state mono">Loading messages...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ADMIN_PASSWORD = 'harsh123';
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxdwq-YyWdw9PUUXrjzVpramG4ItmSc8BwqROVU4Dy047I95IFRYA4nx9eIDHjLcmec/exec';
+
+  const loginScreen = document.getElementById('loginScreen');
+  const dashboard = document.getElementById('dashboard');
+  const loginForm = document.getElementById('loginForm');
+  const loginError = document.getElementById('loginError');
+  const messagesContainer = document.getElementById('messagesContainer');
+  const msgCount = document.getElementById('msgCount');
+
+  loginForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const pw = document.getElementById('passwordInput').value;
+    if (pw === ADMIN_PASSWORD){
+      loginScreen.style.display = 'none';
+      dashboard.style.display = 'block';
+      sessionStorage.setItem('adminAuthed', 'true');
+      loadMessages();
+    } else {
+      loginError.textContent = 'Incorrect password.';
+    }
+  });
+
+  // Stay logged in for this browser tab session
+  if (sessionStorage.getItem('adminAuthed') === 'true'){
+    loginScreen.style.display = 'none';
+    dashboard.style.display = 'block';
+    loadMessages();
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function loadMessages(){
+    messagesContainer.innerHTML = '<div class="loading-state mono">Loading messages...</div>';
+    fetch(SCRIPT_URL)
+      .then(res => res.json())
+      .then(data => {
+        const rows = Array.isArray(data) ? data : [];
+        // First row is header if it matches known header text
+        const messages = rows.filter(r => r.name && r.name !== 'Name');
+        msgCount.textContent = messages.length;
+
+        if (messages.length === 0){
+          messagesContainer.innerHTML = '<div class="empty-state">No messages yet.</div>';
+          return;
+        }
+
+        messagesContainer.innerHTML = messages.reverse().map(m => `
+          <div class="message-card">
+            <div class="msg-top">
+              <div>
+                <div class="msg-name">${escapeHtml(m.name || '')}</div>
+                <div class="msg-email">${escapeHtml(m.email || '')}</div>
+              </div>
+              <div class="msg-date">${escapeHtml(m.date || '')}</div>
+            </div>
+            <div class="msg-body">${escapeHtml(m.message || '')}</div>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        messagesContainer.innerHTML = '<div class="empty-state">Could not load messages. Check your connection.</div>';
+      });
+  }
+
+  document.getElementById('refreshBtn').addEventListener('click', loadMessages);
+</script>
+
+</body>
+</html>
