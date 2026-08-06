@@ -164,37 +164,53 @@
     return div.innerHTML;
   }
 
+  function renderMessages(data){
+    const rows = Array.isArray(data) ? data : [];
+    const messages = rows.filter(r => r.name && r.name !== 'Name');
+    msgCount.textContent = messages.length;
+
+    if (messages.length === 0){
+      messagesContainer.innerHTML = '<div class="empty-state">No messages yet.</div>';
+      return;
+    }
+
+    messagesContainer.innerHTML = messages.reverse().map(m => `
+      <div class="message-card">
+        <div class="msg-top">
+          <div>
+            <div class="msg-name">${escapeHtml(m.name || '')}</div>
+            <div class="msg-email">${escapeHtml(m.email || '')}</div>
+          </div>
+          <div class="msg-date">${escapeHtml(m.date || '')}</div>
+        </div>
+        <div class="msg-body">${escapeHtml(m.message || '')}</div>
+      </div>
+    `).join('');
+  }
+
   function loadMessages(){
     messagesContainer.innerHTML = '<div class="loading-state mono">Loading messages...</div>';
-    fetch(SCRIPT_URL)
-      .then(res => res.json())
-      .then(data => {
-        const rows = Array.isArray(data) ? data : [];
-        // First row is header if it matches known header text
-        const messages = rows.filter(r => r.name && r.name !== 'Name');
-        msgCount.textContent = messages.length;
 
-        if (messages.length === 0){
-          messagesContainer.innerHTML = '<div class="empty-state">No messages yet.</div>';
-          return;
-        }
+    const callbackName = 'jsonpCallback_' + Date.now();
+    const timeoutId = setTimeout(() => {
+      messagesContainer.innerHTML = '<div class="empty-state">Could not load messages. Check your connection.</div>';
+      delete window[callbackName];
+    }, 10000);
 
-        messagesContainer.innerHTML = messages.reverse().map(m => `
-          <div class="message-card">
-            <div class="msg-top">
-              <div>
-                <div class="msg-name">${escapeHtml(m.name || '')}</div>
-                <div class="msg-email">${escapeHtml(m.email || '')}</div>
-              </div>
-              <div class="msg-date">${escapeHtml(m.date || '')}</div>
-            </div>
-            <div class="msg-body">${escapeHtml(m.message || '')}</div>
-          </div>
-        `).join('');
-      })
-      .catch(() => {
-        messagesContainer.innerHTML = '<div class="empty-state">Could not load messages. Check your connection.</div>';
-      });
+    window[callbackName] = function(data){
+      clearTimeout(timeoutId);
+      renderMessages(data);
+      delete window[callbackName];
+      script.remove();
+    };
+
+    const script = document.createElement('script');
+    script.src = SCRIPT_URL + '?callback=' + callbackName;
+    script.onerror = () => {
+      clearTimeout(timeoutId);
+      messagesContainer.innerHTML = '<div class="empty-state">Could not load messages. Check your connection.</div>';
+    };
+    document.body.appendChild(script);
   }
 
   document.getElementById('refreshBtn').addEventListener('click', loadMessages);
